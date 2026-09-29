@@ -11,3 +11,5 @@ data/chroma/
 data/raw/
 *.log
 data/repository_documents.json
+data/github_documents.json
+data/all_documents.json

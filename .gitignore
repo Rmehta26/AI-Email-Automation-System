@@ -10,3 +10,4 @@ __pycache__/
 data/chroma/
 data/raw/
 *.log
+data/repository_documents.json

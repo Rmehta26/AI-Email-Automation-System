@@ -1,24 +1,37 @@
 import json
-from pathlib import Path
 
 import chromadb
 
 
-EMBEDDED_FILE = Path("data/embedded_chunks.json")
+EMBEDDED_FILE = "data/embedded_chunks.json"
+CHUNKS_FILE = "data/chunks.json"
+
 CHROMA_PATH = "data/chroma"
 COLLECTION_NAME = "repository_history"
 
 
 def build_vector_store():
 
-    print("\n=== BUILDING VECTOR STORE ===\n")
+    print("\n=== UPDATING VECTOR STORE METADATA ===\n")
 
     with open(
         EMBEDDED_FILE,
         "r",
         encoding="utf-8"
     ) as file:
+        embedded_chunks = json.load(file)
+
+    with open(
+        CHUNKS_FILE,
+        "r",
+        encoding="utf-8"
+    ) as file:
         chunks = json.load(file)
+
+    chunk_metadata = {
+        chunk["chunk_id"]: chunk
+        for chunk in chunks
+    }
 
     client = chromadb.PersistentClient(
         path=CHROMA_PATH
@@ -39,11 +52,16 @@ def build_vector_store():
     embeddings = []
     metadatas = []
 
-    for chunk in chunks:
+    for chunk in embedded_chunks:
 
-        ids.append(
-            chunk["chunk_id"]
+        chunk_id = chunk["chunk_id"]
+
+        metadata_source = chunk_metadata.get(
+            chunk_id,
+            chunk
         )
+
+        ids.append(chunk_id)
 
         documents.append(
             chunk["text"]
@@ -53,28 +71,42 @@ def build_vector_store():
             chunk["embedding"]
         )
 
-        metadatas.append({
+        metadata = {
             "source_type": (
-                chunk.get("source_type")
+                metadata_source.get("source_type")
                 or "unknown"
             ),
             "repository": (
-                chunk.get("repository")
+                metadata_source.get("repository")
                 or ""
             ),
             "file_path": (
-                chunk.get("file_path")
+                metadata_source.get("file_path")
                 or ""
             ),
             "commit_sha": (
-                chunk.get("commit_sha")
+                metadata_source.get("commit_sha")
+                or ""
+            ),
+            "author": (
+                metadata_source.get("author")
+                or ""
+            ),
+            "date": (
+                metadata_source.get("date")
+                or ""
+            ),
+            "message": (
+                metadata_source.get("message")
                 or ""
             ),
             "github_url": (
-                chunk.get("github_url")
+                metadata_source.get("github_url")
                 or ""
             )
-        })
+        }
+
+        metadatas.append(metadata)
 
     collection.upsert(
         ids=ids,
@@ -84,7 +116,7 @@ def build_vector_store():
     )
 
     print(
-        f"Chunks loaded: {len(chunks)}"
+        f"Vectors updated: {len(ids)}"
     )
 
     print(
@@ -92,12 +124,13 @@ def build_vector_store():
     )
 
     print(
-        f"Stored vectors: "
-        f"{collection.count()}"
+        f"Stored vectors: {collection.count()}"
     )
 
     print(
-        f"Database path: {CHROMA_PATH}"
+        "Metadata fields: "
+        "source_type, repository, file_path, "
+        "commit_sha, author, date, message, github_url"
     )
 
 

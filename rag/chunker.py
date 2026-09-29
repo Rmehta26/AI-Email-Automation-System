@@ -109,12 +109,20 @@ def build_chunks():
                 "commit_sha": document.get(
                     "commit_sha"
                 ),
+                "author": document.get(
+                    "author"
+                ),
+                "date": document.get(
+                    "date"
+                ),
+                "message": document.get(
+                    "message"
+                ),
                 "github_url": document.get(
                     "github_url"
                 ),
                 "text": chunk
             })
-
     with open(
         OUTPUT_FILE,
         "w",

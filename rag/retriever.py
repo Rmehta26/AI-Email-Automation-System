@@ -123,10 +123,39 @@ def main():
                 f"Commit: {commit_sha}"
             )
 
+        author = result["metadata"].get("author")
+
+        if author:
+            print(
+                f"Author: {author}"
+            )
+
+        date = result["metadata"].get("date")
+
+        if date:
+            print(
+                f"Date: {date}"
+            )
+
+        message = result["metadata"].get("message")
+
+        if message:
+            print(
+                f"Message: {message}"
+            )
+
+        github_url = result["metadata"].get(
+            "github_url"
+        )
+
+        if github_url:
+            print(
+                f"GitHub: {github_url}"
+            )
+
         print(
             f"Text: {result['text'][:500]}"
         )
-
         print("-" * 60)
 
 

@@ -13,3 +13,4 @@ data/raw/
 data/repository_documents.json
 data/github_documents.json
 data/all_documents.json
+data/chunks.json

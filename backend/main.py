@@ -1,9 +1,9 @@
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from rag.answer_generator import generate_answer
 from rag.retriever import retrieve
-
 
 app = FastAPI(
     title="RAG-Based Repository History Assistant",
@@ -18,14 +18,9 @@ app = FastAPI(
 class QueryRequest(BaseModel):
     question: str
 
-
 @app.get("/")
 def root():
-    return {
-        "project": "RAG-Based Repository History Assistant",
-        "status": "running"
-    }
-
+    return FileResponse("frontend/index.html")
 
 @app.get("/api/health")
 def health():

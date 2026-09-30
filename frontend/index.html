@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>RAG-Based Repository History Assistant</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f7fb;
+            color: #1f2937;
+        }
+
+        header {
+            background: #111827;
+            color: white;
+            padding: 28px 40px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 28px;
+        }
+
+        header p {
+            margin: 8px 0 0;
+            color: #cbd5e1;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .search-box {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 110px;
+            padding: 15px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            resize: vertical;
+            font-size: 16px;
+        }
+
+        button {
+            margin-top: 15px;
+            padding: 12px 22px;
+            border: none;
+            border-radius: 8px;
+            background: #2563eb;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        .section {
+            margin-top: 28px;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            margin-top: 15px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+        }
+
+        .answer {
+            white-space: pre-wrap;
+            line-height: 1.6;
+        }
+
+        .evidence-card {
+            border-left: 4px solid #2563eb;
+        }
+
+        .evidence-card h3 {
+            margin-top: 0;
+        }
+
+        .meta {
+            margin: 7px 0;
+            font-size: 14px;
+        }
+
+        .meta strong {
+            display: inline-block;
+            min-width: 90px;
+        }
+
+        .status {
+            margin-top: 12px;
+            font-size: 14px;
+            color: #64748b;
+        }
+
+        .error {
+            color: #b91c1c;
+        }
+
+        a {
+            color: #2563eb;
+            word-break: break-all;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>RAG-Based Repository History Assistant</h1>
+    <p>
+        An Evidence-Driven AI System for Understanding Code and Development History
+    </p>
+</header>
+
+<div class="container">
+
+    <div class="search-box">
+
+        <h2>Ask About Your Repository</h2>
+
+        <textarea
+            id="question"
+            placeholder="Example: What evidence explains why the Python code intelligence parser was added?"
+        ></textarea>
+
+        <button id="askButton" onclick="askQuestion()">
+            Ask Repository
+        </button>
+
+        <div id="status" class="status"></div>
+
+    </div>
+
+    <div class="section">
+
+        <h2>Answer</h2>
+
+        <div id="answer" class="card answer">
+            Ask a question to retrieve repository evidence.
+        </div>
+
+    </div>
+
+    <div class="section">
+
+        <h2>Supporting Evidence</h2>
+
+        <div id="evidence">
+            <div class="card">
+                Evidence will appear here after a query.
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+async function askQuestion() {
+
+    const questionInput =
+        document.getElementById("question");
+
+    const askButton =
+        document.getElementById("askButton");
+
+    const status =
+        document.getElementById("status");
+
+    const answer =
+        document.getElementById("answer");
+
+    const evidence =
+        document.getElementById("evidence");
+
+    const question =
+        questionInput.value.trim();
+
+    if (!question) {
+        status.textContent =
+            "Please enter a repository question.";
+        return;
+    }
+
+    askButton.disabled = true;
+
+    status.textContent =
+        "Searching repository and generating answer...";
+
+    answer.textContent =
+        "Processing...";
+
+    evidence.innerHTML = "";
+
+    try {
+
+        const response = await fetch(
+            "/api/query",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    question: question
+                })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error(
+                `Request failed: ${response.status}`
+            );
+        }
+
+        const data =
+            await response.json();
+
+        answer.textContent =
+            data.answer || "No answer returned.";
+
+        if (!data.evidence || data.evidence.length === 0) {
+
+            evidence.innerHTML = `
+                <div class="card">
+                    No supporting evidence was returned.
+                </div>
+            `;
+
+        } else {
+
+            data.evidence.forEach(item => {
+
+                const card =
+                    document.createElement("div");
+
+                card.className =
+                    "card evidence-card";
+
+                card.innerHTML = `
+                    <h3>${escapeHtml(item.id)} —
+                        ${escapeHtml(item.source_type || "unknown")}
+                    </h3>
+
+                    <div class="meta">
+                        <strong>Repository:</strong>
+                        ${escapeHtml(item.repository || "-")}
+                    </div>
+
+                    <div class="meta">
+                        <strong>File:</strong>
+                        ${escapeHtml(item.file_path || "-")}
+                    </div>
+
+                    <div class="meta">
+                        <strong>Commit:</strong>
+                        ${escapeHtml(item.commit_sha || "-")}
+                    </div>
+
+                    <div class="meta">
+                        <strong>Author:</strong>
+                        ${escapeHtml(item.author || "-")}
+                    </div>
+
+                    <div class="meta">
+                        <strong>Date:</strong>
+                        ${escapeHtml(item.date || "-")}
+                    </div>
+
+                    <div class="meta">
+                        <strong>Message:</strong>
+                        ${escapeHtml(item.message || "-")}
+                    </div>
+
+                    ${
+                        item.github_url
+                        ? `
+                        <div class="meta">
+                            <strong>GitHub:</strong>
+                            <a
+                                href="${escapeAttribute(item.github_url)}"
+                                target="_blank"
+                            >
+                                ${escapeHtml(item.github_url)}
+                            </a>
+                        </div>
+                        `
+                        : ""
+                    }
+
+                    <p>
+                        ${escapeHtml(item.text || "")}
+                    </p>
+                `;
+
+                evidence.appendChild(card);
+
+            });
+
+        }
+
+        status.textContent =
+            "Query completed successfully.";
+
+    } catch (error) {
+
+        answer.textContent =
+            "Unable to process the query.";
+
+        status.textContent =
+            error.message;
+
+        status.className =
+            "status error";
+
+    } finally {
+
+        askButton.disabled = false;
+    }
+}
+
+
+function escapeHtml(value) {
+
+    return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+}
+
+
+function escapeAttribute(value) {
+
+    return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+}
+
+</script>
+
+</body>
+</html>

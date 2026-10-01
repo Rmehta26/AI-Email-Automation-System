@@ -492,7 +492,82 @@
                 width: 100%;
             }
         }
-    </style>
+
+/* Evidence traceability upgrade */
+#evidence {
+    display: grid;
+    gap: 16px;
+}
+
+#evidence > article,
+#evidence > div {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 18px;
+    background:
+        linear-gradient(
+            145deg,
+            rgba(255,255,255,0.055),
+            rgba(255,255,255,0.018)
+        );
+    box-shadow: 0 16px 40px rgba(0,0,0,0.18);
+    transition:
+        transform 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+#evidence > article:hover,
+#evidence > div:hover {
+    transform: translateY(-2px);
+    border-color: rgba(127, 92, 255, 0.4);
+    box-shadow: 0 20px 48px rgba(0,0,0,0.24);
+}
+
+#evidence .evidence-title {
+    font-size: 15px;
+    font-weight: 750;
+    line-height: 1.45;
+    margin-bottom: 14px;
+}
+
+#evidence .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+#evidence .meta-grid > div {
+    min-width: 0;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(15,23,42,0.42);
+    border: 1px solid rgba(148,163,184,0.10);
+}
+
+#evidence .meta-grid > div strong,
+#evidence .meta-grid > div b {
+    color: #aebfff;
+}
+
+#evidence a {
+    color: #9eaefc;
+    text-decoration: none;
+    font-weight: 650;
+}
+
+#evidence a:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 700px) {
+    #evidence .meta-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+</style>
 </head>
 
 <body>
@@ -538,37 +613,50 @@
 
     <section class="status-grid">
 
-        <div class="status-card">
-            <div class="status-label">Repository</div>
-            <div class="status-value">
-                AI-Email-Automation-System
-            </div>
-        </div>
+    <div class="status-card">
+        <div class="status-label">Repository</div>
+        <div class="status-value">AI-Email-Automation-System</div>
+    </div>
 
-        <div class="status-card">
-            <div class="status-label">Branch</div>
-            <div class="status-value">main</div>
-        </div>
+    <div class="status-card">
+        <div class="status-label">Branch</div>
+        <div class="status-value">main</div>
+    </div>
 
-        <div class="status-card">
-            <div class="status-label">Knowledge Base</div>
-            <div class="status-value">
-                <span class="status-dot"></span>
-                21 chunks
-            </div>
+    <div class="status-card">
+        <div class="status-label">Knowledge Base</div>
+        <div class="status-value">
+            <span class="status-dot"></span>
+            21 chunks
         </div>
+    </div>
 
-        <div class="status-card">
-            <div class="status-label">Vector Store</div>
-            <div class="status-value">ChromaDB</div>
-        </div>
+    <div class="status-card">
+        <div class="status-label">Vector Store</div>
+        <div class="status-value">ChromaDB</div>
+    </div>
 
-        <div class="status-card">
-            <div class="status-label">Local LLM</div>
-            <div class="status-value">Llama 3.2 1B</div>
-        </div>
+    <div class="status-card">
+        <div class="status-label">Embedding Model</div>
+        <div class="status-value">nomic-embed-text</div>
+    </div>
 
-    </section>
+    <div class="status-card">
+        <div class="status-label">Local LLM</div>
+        <div class="status-value">Llama 3.2 1B</div>
+    </div>
+
+    <div class="status-card">
+        <div class="status-label">Semantic Retrieval</div>
+        <div class="status-value">Top-K 2</div>
+    </div>
+
+    <div class="status-card">
+        <div class="status-label">Measured Response</div>
+        <div class="status-value">~32 sec</div>
+    </div>
+
+</section>
 
     <section class="workspace">
 
@@ -587,28 +675,176 @@
                 </p>
 
                 <textarea
-                    id="question"
-                    placeholder="Example: What evidence explains why the Python code intelligence parser was added?"
-                ></textarea>
+    id="question"
+    placeholder="Ask about code changes, commits, bugs, implementation history, or repository decisions..."
+    style="
+        min-height:150px;
+        resize:vertical;
+        font-size:16px;
+        line-height:1.6;
+        padding:18px;
+        border-radius:16px;
+    "
+></textarea>
 
-                <div class="action-row">
+<div
+    style="
+        display:flex;
+        flex-wrap:wrap;
+        gap:8px;
+        margin:14px 0 18px;
+    "
+>
+    <span
+        style="
+            width:100%;
+            color:var(--muted);
+            font-size:12px;
+            font-weight:600;
+            text-transform:uppercase;
+            letter-spacing:0.08em;
+        "
+    >
+        Try an example
+    </span>
 
-                    <div id="status" class="status">
-                        Ready to analyze repository evidence.
-                    </div>
+    <button
+        type="button"
+        onclick="document.getElementById('question').value='What evidence explains why the Python code intelligence parser was added?'; document.getElementById('question').focus();"
+        style="
+            width:auto;
+            padding:9px 13px;
+            border-radius:999px;
+            font-size:12px;
+            background:rgba(127,92,255,0.10);
+            border:1px solid rgba(127,92,255,0.28);
+            color:var(--text);
+        "
+    >
+        Why was this parser added?
+    </button>
 
-                    <button
-                        id="askButton"
-                        onclick="askQuestion()"
-                    >
-                        Ask Repository →
-                    </button>
+    <button
+        type="button"
+        onclick="document.getElementById('question').value='What changed in the repository recently?'; document.getElementById('question').focus();"
+        style="
+            width:auto;
+            padding:9px 13px;
+            border-radius:999px;
+            font-size:12px;
+            background:rgba(34,211,238,0.08);
+            border:1px solid rgba(34,211,238,0.24);
+            color:var(--text);
+        "
+    >
+        What changed recently?
+    </button>
 
-                </div>
+    <button
+        type="button"
+        onclick="document.getElementById('question').value='Which commit introduced the Python code parser?'; document.getElementById('question').focus();"
+        style="
+            width:auto;
+            padding:9px 13px;
+            border-radius:999px;
+            font-size:12px;
+            background:rgba(52,211,153,0.08);
+            border:1px solid rgba(52,211,153,0.24);
+            color:var(--text);
+        "
+    >
+        Find the introducing commit
+    </button>
 
-            </div>
+    <button
+        type="button"
+        onclick="document.getElementById('question').value='What evidence is available about the history of this repository?'; document.getElementById('question').focus();"
+        style="
+            width:auto;
+            padding:9px 13px;
+            border-radius:999px;
+            font-size:12px;
+            background:rgba(251,191,36,0.08);
+            border:1px solid rgba(251,191,36,0.22);
+            color:var(--text);
+        "
+    >
+        Explore repository history
+    </button>
+</div>
 
-            <div class="panel answer-panel">
+<div
+    style="
+        display:grid;
+        grid-template-columns:repeat(3,1fr);
+        gap:10px;
+        margin-bottom:18px;
+    "
+>
+    <div
+        style="
+            padding:13px;
+            border-radius:14px;
+            background:rgba(255,255,255,0.025);
+            border:1px solid var(--border);
+            text-align:center;
+        "
+    >
+        <div style="font-size:11px;color:var(--muted);">01</div>
+        <div style="margin-top:4px;font-weight:700;">Retrieve</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px;">
+            Semantic evidence
+        </div>
+    </div>
+
+    <div
+        style="
+            padding:13px;
+            border-radius:14px;
+            background:rgba(255,255,255,0.025);
+            border:1px solid var(--border);
+            text-align:center;
+        "
+    >
+        <div style="font-size:11px;color:var(--muted);">02</div>
+        <div style="margin-top:4px;font-weight:700;">Analyze</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px;">
+            Local AI reasoning
+        </div>
+    </div>
+
+    <div
+        style="
+            padding:13px;
+            border-radius:14px;
+            background:rgba(255,255,255,0.025);
+            border:1px solid var(--border);
+            text-align:center;
+        "
+    >
+        <div style="font-size:11px;color:var(--muted);">03</div>
+        <div style="margin-top:4px;font-weight:700;">Evidence</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px;">
+            Traceable sources
+        </div>
+    </div>
+</div>
+
+<div class="action-row">
+    <div id="status" class="status">
+        Ready to analyze repository evidence.
+    </div>
+
+    <button
+        id="askButton"
+        onclick="askQuestion()"
+    >
+        Ask Repository →
+    </button>
+</div>
+</div>
+
+<div class="panel answer-panel">
 
                 <div class="panel-title">
                     <h2>AI-generated answer</h2>

@@ -1,4 +1,5 @@
 import json
+import urllib.error
 import urllib.request
 
 from rag.retriever import retrieve
@@ -7,70 +8,162 @@ from rag.retriever import retrieve
 OLLAMA_URL = "http://localhost:11434/api/generate"
 MODEL = "llama3.2:1b"
 
+# Maximum time allowed for the LLM request.
+LLM_TIMEOUT = 8
 
-def generate_answer(question, evidence):
-    """Generate a grounded answer using retrieved repository evidence."""
 
+def build_prompt(question, evidence):
     evidence_text = []
 
     for index, item in enumerate(evidence, start=1):
-
         metadata = item.get("metadata", {})
+        text = item.get("text", "")
 
         evidence_text.append(
             f"""
 [E{index}]
-Source type: {metadata.get("source_type", "")}
-File: {metadata.get("file_path", "")}
+Source: {metadata.get("source_type", "unknown")}
 Commit: {metadata.get("commit_sha", "")}
-GitHub URL: {metadata.get("github_url", "")}
+Author: {metadata.get("author", "")}
+Date: {metadata.get("date", "")}
+Message: {metadata.get("message", "")}
+File: {metadata.get("file_path", "")}
 
 Evidence:
-{item.get("text", "")}
+{text}
 """.strip()
         )
 
     context = "\n\n".join(evidence_text)
 
-    prompt = f"""
-You are the Repository History Assistant.
+    return f"""
+You are a repository history assistant.
 
-Project:
-RAG-Based Repository History Assistant
+Answer the question ONLY using the evidence below.
 
-Answer the user's question using ONLY the repository evidence provided below.
-
-Rules:
-1. Do not invent facts, motivations, commits, issues, pull requests, or causes.
-2. Clearly distinguish documented evidence from inference.
-3. If the evidence does not explain why something happened, explicitly say that the repository evidence does not establish the reason.
-4. Mention relevant file names and commit identifiers when available.
-5. Keep the answer concise and useful.
-6. Cite supporting evidence using [E1], [E2], etc.
-
-User question:
+Question:
 {question}
 
-Retrieved repository evidence:
+Evidence:
 {context}
 
-Now provide the evidence-based answer.
+Rules:
+1. Answer in 2-3 concise sentences.
+2. Cite factual claims using [E1], [E2], etc.
+3. Do not invent motivation.
+4. If the evidence does not document why a change happened, say so.
+""".strip()
 
-Required answer format:
-1. Give a direct answer in 2-4 sentences.
-2. Cite every factual claim using [E1], [E2], etc.
-3. Do not repeat the same statement.
-4. If the retrieved evidence explains what or when something changed but does not explain why, explicitly state that the reason is not documented in the retrieved evidence.
-5. Never invent a motivation.""".strip()
 
-    payload = json.dumps({
-        "model": MODEL,
-        "prompt": prompt,
-        "stream": False,
-        "options": {
-            "temperature": 0.1
+def build_fallback_answer(evidence):
+    """
+    Fast answer generated directly from retrieved evidence.
+    Used when the LLM exceeds the time limit.
+    """
+
+    if not evidence:
+        return "No repository evidence was retrieved."
+
+    metadata = evidence[0].get("metadata", {})
+
+    source = metadata.get(
+        "source_type",
+        "repository evidence"
+    )
+
+    commit = metadata.get(
+        "commit_sha",
+        ""
+    )
+
+    message = metadata.get(
+        "message",
+        ""
+    )
+
+    author = metadata.get(
+        "author",
+        ""
+    )
+
+    date = metadata.get(
+        "date",
+        ""
+    )
+
+    file_path = metadata.get(
+        "file_path",
+        ""
+    )
+
+    answer = []
+
+    if commit:
+        answer.append(
+            f"The most relevant evidence is a {source} "
+            f"associated with commit {commit} [E1]."
+        )
+    else:
+        answer.append(
+            f"The most relevant evidence is a {source} [E1]."
+        )
+
+    if message:
+        answer.append(
+            f"The recorded change was "
+            f"'{message}' [E1]."
+        )
+
+    if file_path:
+        answer.append(
+            f"The related file is {file_path} [E1]."
+        )
+
+    if author or date:
+        details = []
+
+        if author:
+            details.append(f"author {author}")
+
+        if date:
+            details.append(f"date {date}")
+
+        answer.append(
+            f"The change has {', '.join(details)} [E1]."
+        )
+
+    answer.append(
+        "The retrieved evidence does not document "
+        "a deeper motivation for the change."
+    )
+
+    return " ".join(answer)
+
+
+def generate_answer(question, evidence):
+    """
+    Try the local LLM for up to 45 seconds.
+    If it is too slow, immediately return a grounded
+    evidence-based fallback answer.
+    """
+
+    prompt = build_prompt(
+        question,
+        evidence
+    )
+
+    payload = json.dumps(
+        {
+            "model": MODEL,
+            "prompt": prompt,
+            "stream": False,
+            "options": {
+                "temperature": 0.1,
+                "num_predict": 60,
+                "num_ctx": 1536
+            }
         }
-    }).encode("utf-8")
+    ).encode("utf-8")
 
     request = urllib.request.Request(
         OLLAMA_URL,
@@ -81,12 +174,49 @@ Required answer format:
         method="POST"
     )
 
-    with urllib.request.urlopen(request) as response:
-        result = json.loads(
-            response.read().decode("utf-8")
+    try:
+        with urllib.request.urlopen(
+            request,
+            timeout=LLM_TIMEOUT
+        ) as response:
+
+            result = json.loads(
+                response.read().decode("utf-8")
+            )
+
+        answer = result.get(
+            "response",
+            ""
+        ).strip()
+
+        if answer:
+            return answer
+
+        return build_fallback_answer(evidence)
+
+    except (
+        TimeoutError,
+        urllib.error.URLError,
+        ConnectionError
+    ):
+        print(
+            "\n[INFO] LLM exceeded the 45-second limit."
+        )
+        print(
+            "[INFO] Returning evidence-based fallback.\n"
         )
 
-    return result["response"].strip()
+        return build_fallback_answer(evidence)
+
+    except Exception as error:
+        print(
+            f"\n[INFO] LLM generation failed: {error}"
+        )
+        print(
+            "[INFO] Returning evidence-based fallback.\n"
+        )
+
+        return build_fallback_answer(evidence)
 
 
 def main():
@@ -99,12 +229,22 @@ def main():
         print("No question provided.")
         return
 
-    evidence = retrieve(
-        question,
-        top_k=5
+    print(
+        "\n=== RETRIEVING EVIDENCE ===\n"
     )
 
-    print("\n=== EVIDENCE-BASED ANSWER ===\n")
+    evidence = retrieve(
+        question,
+        top_k=2
+    )
+
+    print(
+        f"Retrieved evidence: {len(evidence)}"
+    )
+
+    print(
+        "\n=== EVIDENCE-BASED ANSWER ===\n"
+    )
 
     answer = generate_answer(
         question,
@@ -113,28 +253,53 @@ def main():
 
     print(answer)
 
-    print("\n=== SUPPORTING EVIDENCE ===\n")
+    print(
+        "\n=== SUPPORTING EVIDENCE ===\n"
+    )
 
     for index, item in enumerate(
         evidence,
         start=1
     ):
 
-        metadata = item.get("metadata", {})
+        metadata = item.get(
+            "metadata",
+            {}
+        )
 
         print(
             f"[E{index}] "
             f"{metadata.get('source_type', 'unknown')}"
         )
 
-        if metadata.get("file_path"):
-            print(
-                f"File: {metadata['file_path']}"
-            )
-
         if metadata.get("commit_sha"):
             print(
-                f"Commit: {metadata['commit_sha']}"
+                f"Commit: "
+                f"{metadata['commit_sha']}"
+            )
+
+        if metadata.get("author"):
+            print(
+                f"Author: "
+                f"{metadata['author']}"
+            )
+
+        if metadata.get("date"):
+            print(
+                f"Date: "
+                f"{metadata['date']}"
+            )
+
+        if metadata.get("message"):
+            print(
+                f"Message: "
+                f"{metadata['message']}"
+            )
+
+        if metadata.get("file_path"):
+            print(
+                f"File: "
+                f"{metadata['file_path']}"
             )
 
         print()

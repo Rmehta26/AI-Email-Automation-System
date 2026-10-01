@@ -2,6 +2,9 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+from pathlib import Path
+import subprocess
+
 from rag.answer_generator import generate_answer
 from rag.retriever import retrieve
 
@@ -26,6 +29,69 @@ def root():
 def health():
     return {
         "status": "healthy"
+    }
+
+
+@app.get("/api/history")
+def repository_history():
+    """Return recent commits from the current repository."""
+    project_root = Path(__file__).resolve().parent.parent
+
+    result = subprocess.run(
+        [
+            "git",
+            "-C",
+            str(project_root),
+            "log",
+            "-8",
+            "--date=iso-strict",
+            "--pretty=format:%H%x1f%h%x1f%an%x1f%aI%x1f%s%x1e",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+    commits = []
+
+    for record in result.stdout.split("\x1e"):
+        record = record.strip()
+
+        if not record:
+            continue
+
+        parts = record.split("\x1f")
+
+        if len(parts) != 5:
+            continue
+
+        sha, short_sha, author, date, message = parts
+
+        commits.append(
+            {
+                "sha": sha,
+                "short_sha": short_sha,
+                "author": author,
+                "date": date,
+                "message": message,
+            }
+        )
+
+    return {
+        "repository": project_root.name,
+        "branch": subprocess.run(
+            [
+                "git",
+                "-C",
+                str(project_root),
+                "branch",
+                "--show-current",
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip(),
+        "commits": commits,
     }
 
 

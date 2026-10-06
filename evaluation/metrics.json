@@ -1,0 +1,14 @@
+{
+  "total_questions": 10,
+  "successful_questions": 10,
+  "errors": 0,
+  "success_rate_percent": 100.0,
+  "expected_source_hit_rate_percent": 80.0,
+  "average_retrieved_evidence": 5,
+  "average_latency_seconds": 15.17,
+  "median_latency_seconds": 8.75,
+  "minimum_latency_seconds": 8.29,
+  "maximum_latency_seconds": 71.9,
+  "fallback_answer_count": 7,
+  "fallback_answer_rate_percent": 70.0
+}

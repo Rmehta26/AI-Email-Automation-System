@@ -1,3 +1,4 @@
+import base64
 import json
 import urllib.parse
 import urllib.request
@@ -25,8 +26,8 @@ class GitHubClient:
             headers={
                 "Accept": "application/vnd.github+json",
                 "X-GitHub-Api-Version": "2026-03-10",
-                "User-Agent": "repository-history-assistant"
-            }
+                "User-Agent": "repository-history-assistant",
+            },
         )
 
         with urllib.request.urlopen(request) as response:
@@ -46,7 +47,9 @@ class GitHubClient:
 
         return self.request(
             f"/repos/{self.owner}/{self.repo}/commits",
-            {"per_page": limit}
+            {
+                "per_page": limit
+            },
         )
 
     def commit(self, sha):
@@ -63,8 +66,8 @@ class GitHubClient:
             f"/repos/{self.owner}/{self.repo}/pulls",
             {
                 "state": state,
-                "per_page": limit
-            }
+                "per_page": limit,
+            },
         )
 
     def issues(self, state="all", limit=30):
@@ -74,8 +77,8 @@ class GitHubClient:
             f"/repos/{self.owner}/{self.repo}/issues",
             {
                 "state": state,
-                "per_page": limit
-            }
+                "per_page": limit,
+            },
         )
 
     def contents(self, path=""):
@@ -86,9 +89,28 @@ class GitHubClient:
             safe="/"
         )
 
-        return self.request(
+        result = self.request(
             f"/repos/{self.owner}/{self.repo}/contents/{encoded_path}"
         )
+
+        # GitHub returns Base64-encoded content for files.
+        # Decode it so the ingestion pipeline can store
+        # the actual README/code/documentation text.
+        if (
+            isinstance(result, dict)
+            and result.get("type") == "file"
+        ):
+            content = result.get("content", "")
+
+            if content:
+                result["decoded_content"] = base64.b64decode(
+                    content
+                ).decode(
+                    "utf-8",
+                    errors="replace"
+                )
+
+        return result
 
 
 def main():
@@ -98,7 +120,9 @@ def main():
         "AI-Email-Automation-System"
     )
 
-    print("\n=== GITHUB REPOSITORY INTELLIGENCE ===\n")
+    print(
+        "\n=== GITHUB REPOSITORY INTELLIGENCE ===\n"
+    )
 
     repository = client.repository()
 
@@ -116,7 +140,9 @@ def main():
 
     commits = client.commits()
 
-    print(f"\nCommits returned: {len(commits)}")
+    print(
+        f"\nCommits returned: {len(commits)}"
+    )
 
     for commit in commits:
         print(
@@ -134,7 +160,6 @@ def main():
 
     issues = client.issues()
 
-    # GitHub's Issues endpoint can include pull requests.
     real_issues = [
         issue
         for issue in issues

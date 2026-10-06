@@ -15,3 +15,6 @@ data/github_documents.json
 data/all_documents.json
 data/chunks.json
 data/embedded_chunks.json
+
+data/github_local_chunks.json
+data/github_local_embedded_chunks.json

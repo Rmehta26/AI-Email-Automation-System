@@ -1,0 +1,52 @@
+[
+  {
+    "id": "Q01",
+    "question": "What technologies are used in the AI Email Automation System?",
+    "expected_sources": ["README.md"]
+  },
+  {
+    "id": "Q02",
+    "question": "What machine learning method is used for spam detection?",
+    "expected_sources": ["README.md"]
+  },
+  {
+    "id": "Q03",
+    "question": "What is the role of Google Gemini in the AI Email Automation System?",
+    "expected_sources": ["README.md"]
+  },
+  {
+    "id": "Q04",
+    "question": "What database does the AI Email Automation System use?",
+    "expected_sources": ["README.md"]
+  },
+  {
+    "id": "Q05",
+    "question": "What frontend framework or dashboard technology is used?",
+    "expected_sources": ["README.md"]
+  },
+  {
+    "id": "Q06",
+    "question": "What was the purpose of adding the live repository timeline?",
+    "expected_sources": ["git history"]
+  },
+  {
+    "id": "Q07",
+    "question": "What files are present in the AI Email Automation System project structure?",
+    "expected_sources": ["README.md"]
+  },
+  {
+    "id": "Q08",
+    "question": "What metrics are reported for the spam detection model?",
+    "expected_sources": ["README.md"]
+  },
+  {
+    "id": "Q09",
+    "question": "What email protocols are used by the AI Email Automation System?",
+    "expected_sources": ["README.md", ".env.example"]
+  },
+  {
+    "id": "Q10",
+    "question": "What backend framework is used by the AI Email Automation System?",
+    "expected_sources": ["README.md", "requirements.txt"]
+  }
+]

@@ -1316,5 +1316,73 @@ function escapeAttribute(value) {
 
 </script>
 
+
+<section id="repository-timeline" style="margin:40px 0;">
+  <div class="panel">
+    <div class="panel-title">
+      <h2>Repository Timeline</h2>
+      <span class="source-chip">LIVE GIT HISTORY</span>
+    </div>
+
+    <p class="panel-subtitle">
+      Recent repository changes retrieved directly from the Git history.
+    </p>
+
+    <div id="timeline-status">Loading repository history...</div>
+    <div id="timeline-list"></div>
+  </div>
+</section>
+
+<script>
+async function loadRepositoryTimeline() {
+  const status = document.getElementById("timeline-status");
+  const list = document.getElementById("timeline-list");
+
+  try {
+    const response = await fetch("/api/history");
+
+    if (!response.ok) {
+      throw new Error("History API request failed");
+    }
+
+    const data = await response.json();
+
+    status.innerHTML =
+      "<strong>Repository:</strong> " + data.repository +
+      " &nbsp; | &nbsp; <strong>Branch:</strong> " + data.branch;
+
+    list.innerHTML = "";
+
+    data.commits.slice(0, 8).forEach((commit) => {
+      const card = document.createElement("div");
+
+      card.style.cssText =
+        "margin-top:16px;padding:18px;border:1px solid rgba(255,255,255,.10);" +
+        "border-radius:14px;background:rgba(255,255,255,.03);";
+
+      card.innerHTML = `
+        <div style="font-size:18px;font-weight:600;margin-bottom:10px;">
+          ${commit.message || "No commit message"}
+        </div>
+
+        <div style="font-size:13px;line-height:1.8;opacity:.8;">
+          <strong>Author:</strong> ${commit.author || "-"}<br>
+          <strong>Date:</strong> ${commit.date || "-"}<br>
+          <strong>SHA:</strong> ${commit.short_sha || commit.sha || "-"}
+        </div>
+      `;
+
+      list.appendChild(card);
+    });
+
+  } catch (error) {
+    status.textContent = "Unable to load repository history.";
+    console.error(error);
+  }
+}
+
+loadRepositoryTimeline();
+</script>
+
 </body>
 </html>

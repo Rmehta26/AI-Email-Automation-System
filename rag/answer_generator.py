@@ -1,15 +1,16 @@
 import json
+import os
 import urllib.error
 import urllib.request
 
 from rag.retriever import retrieve
 
 
-OLLAMA_URL = "http://localhost:11434/api/generate"
+OLLAMA_URL = f"{os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")}/api/generate"
 MODEL = "llama3.2:1b"
 
 # Maximum time allowed for the local LLM request.
-LLM_TIMEOUT = 8
+LLM_TIMEOUT = 45
 
 
 def build_prompt(question, evidence):

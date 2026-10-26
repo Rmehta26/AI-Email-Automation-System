@@ -1,3 +1,5 @@
+import json
+
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
@@ -92,6 +94,43 @@ def repository_history():
             check=True,
         ).stdout.strip(),
         "commits": commits,
+    }
+
+
+
+@app.get("/api/evaluation")
+def evaluation_metrics():
+    """Return stored mid-term evaluation results."""
+
+    def load_json(path):
+        file_path = Path(path)
+
+        if not file_path.exists():
+            return None
+
+        with open(
+            file_path,
+            "r",
+            encoding="utf-8"
+        ) as file:
+            return json.load(file)
+
+    rag = load_json(
+        "evaluation/metrics.json"
+    )
+
+    baseline = load_json(
+        "evaluation/baseline_metrics.json"
+    )
+
+    comparison = load_json(
+        "evaluation/graphs/comparison_values.json"
+    )
+
+    return {
+        "baseline": baseline,
+        "rag": rag,
+        "comparison": comparison
     }
 
 

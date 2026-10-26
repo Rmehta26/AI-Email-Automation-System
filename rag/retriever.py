@@ -1,4 +1,5 @@
 import json
+import os
 import urllib.request
 
 import chromadb
@@ -7,7 +8,7 @@ import chromadb
 CHROMA_PATH = "data/chroma"
 COLLECTION_NAME = "repository_history"
 
-OLLAMA_URL = "http://localhost:11434/api/embed"
+OLLAMA_URL = f"{os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")}/api/embed"
 MODEL = "nomic-embed-text"
 
 

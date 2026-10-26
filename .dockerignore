@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.git/
+.gitignore
+.pytest_cache/
+evaluation/__pycache__/
+data/raw/
+data/github_local_chunks.json
+data/github_local_embedded_chunks.json
+*.log

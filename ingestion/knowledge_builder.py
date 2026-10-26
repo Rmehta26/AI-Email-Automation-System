@@ -1,3 +1,4 @@
+import argparse
 import json
 from pathlib import Path
 
@@ -8,6 +9,10 @@ from ingestion.github_document_generator import GitHubDocumentGenerator
 LOCAL_DOCUMENTS = Path("data/repository_documents.json")
 GITHUB_DOCUMENTS = Path("data/github_documents.json")
 COMBINED_DOCUMENTS = Path("data/all_documents.json")
+
+
+DEFAULT_OWNER = "Rmehta26"
+DEFAULT_REPO = "AI-Email-Automation-System"
 
 
 def load_json(path):
@@ -25,11 +30,21 @@ def save_json(path, documents):
         )
 
 
-def build_knowledge_base():
-
+def build_knowledge_base(
+    owner=DEFAULT_OWNER,
+    repo=DEFAULT_REPO
+):
     print("\n=== BUILDING KNOWLEDGE BASE ===\n")
 
+    print(
+        f"Selected GitHub repository: "
+        f"{owner}/{repo}"
+    )
+
+    # ---------------------------------------------------------
     # Generate local repository documents
+    # ---------------------------------------------------------
+
     local_generator = RepositoryDocumentGenerator()
 
     local_documents = local_generator.generate_all()
@@ -44,10 +59,13 @@ def build_knowledge_base():
         f"{len(local_documents)}"
     )
 
-    # Generate GitHub documents
+    # ---------------------------------------------------------
+    # Generate GitHub repository documents
+    # ---------------------------------------------------------
+
     github_generator = GitHubDocumentGenerator(
-        "Rmehta26",
-        "AI-Email-Automation-System"
+        owner,
+        repo
     )
 
     github_documents = github_generator.generate_all()
@@ -62,7 +80,10 @@ def build_knowledge_base():
         f"{len(github_documents)}"
     )
 
+    # ---------------------------------------------------------
     # Merge both sources
+    # ---------------------------------------------------------
+
     all_documents = (
         local_documents +
         github_documents
@@ -83,13 +104,20 @@ def build_knowledge_base():
         f"{COMBINED_DOCUMENTS}"
     )
 
-    # Show document distribution
+    # ---------------------------------------------------------
+    # Document distribution
+    # ---------------------------------------------------------
+
     print("\nDocument distribution:")
 
     source_counts = {}
 
     for document in all_documents:
-        source_type = document["source_type"]
+
+        source_type = document.get(
+            "source_type",
+            "unknown"
+        )
 
         source_counts[source_type] = (
             source_counts.get(source_type, 0) + 1
@@ -102,6 +130,44 @@ def build_knowledge_base():
             f"  {source_type}: {count}"
         )
 
+    return all_documents
+
+
+def parse_arguments():
+
+    parser = argparse.ArgumentParser(
+        description=(
+            "Build the repository knowledge base "
+            "from a local repository and a GitHub repository."
+        )
+    )
+
+    parser.add_argument(
+        "--owner",
+        default=DEFAULT_OWNER,
+        help=(
+            "GitHub repository owner "
+            f"(default: {DEFAULT_OWNER})"
+        )
+    )
+
+    parser.add_argument(
+        "--repo",
+        default=DEFAULT_REPO,
+        help=(
+            "GitHub repository name "
+            f"(default: {DEFAULT_REPO})"
+        )
+    )
+
+    return parser.parse_args()
+
 
 if __name__ == "__main__":
-    build_knowledge_base()
+
+    args = parse_arguments()
+
+    build_knowledge_base(
+        owner=args.owner,
+        repo=args.repo
+    )

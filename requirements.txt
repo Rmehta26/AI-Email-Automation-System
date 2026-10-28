@@ -2,3 +2,5 @@ fastapi==0.114.2
 pydantic==2.13.5
 chromadb==1.5.9
 uvicorn==0.54.0
+
+bm25s==0.3.15

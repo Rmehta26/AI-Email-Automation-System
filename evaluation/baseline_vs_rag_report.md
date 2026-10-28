@@ -96,3 +96,40 @@ The virtual machine reported memory-pressure warnings during repeated LLM evalua
 The results provide evidence that the proposed RAG system can retrieve repository-specific context and provide traceable evidence for developer questions. The current experiment also identifies a clear performance trade-off: RAG provides additional repository grounding but requires more processing time than direct LLM answering.
 
 Further evaluation should focus on answer groundedness, citation accuracy, larger evaluation datasets, retrieval improvements and latency reduction.
+
+## Additional Experiment: Semantic-Only vs Hybrid Retrieval
+
+### Objective
+To determine whether combining semantic retrieval with BM25 keyword retrieval and Reciprocal Rank Fusion (RRF) improves retrieval performance across the same 20 evaluation questions.
+
+### Experimental Setup
+- Evaluation questions: 20
+- Retrieval methods: semantic-only and hybrid (semantic + BM25 + RRF)
+- Top-K: 5
+- LLM answer generation: not performed; this was a retrieval-only experiment.
+- Metrics: expected-source hit rate, expected-keyword coverage, average retrieval latency, and average retrieved evidence count.
+
+### Results
+
+| Metric | Semantic-Only | Hybrid |
+|---|---:|---:|
+| Questions evaluated | 20 | 20 |
+| Successful retrievals | 20/20 | 20/20 |
+| Expected-source hit rate | 90.00% | 90.00% |
+| Expected-keyword coverage | 98.75% | 97.50% |
+| Average retrieval latency | 0.1834 s | 0.1541 s |
+| Average evidence chunks | 5 | 5 |
+
+### Interpretation
+Hybrid retrieval was approximately 16.0% faster than semantic-only retrieval in this experiment. However, both methods achieved the same expected-source hit rate, while semantic-only retrieval had slightly higher expected-keyword coverage. Both methods returned an average of five evidence chunks per question.
+
+These results do not demonstrate an improvement in retrieval accuracy from hybrid retrieval. They suggest a possible latency benefit in this particular run, while source matching remained unchanged. The keyword-coverage difference is small and should not be interpreted as a definitive quality difference without repeated trials and a larger evaluation dataset.
+
+### Limitations
+- The evaluation contains only 20 questions from the current repository.
+- Timing may vary with VM load, caching, and embedding-service conditions.
+- Expected-source matching and keyword coverage are proxies; they do not directly measure answer correctness or evidence relevance.
+- Repeated trials and evaluation on additional repositories are needed to establish whether the observed latency difference is consistent.
+
+### Additional Experimental Conclusion
+For the current dataset, hybrid retrieval did not improve expected-source hit rate or expected-keyword coverage compared with semantic-only retrieval. It was faster in this run, but this finding requires repeated measurements before drawing a general conclusion. Semantic-only retrieval therefore remains a valid baseline, and hybrid retrieval should be assessed further before being selected as the better method.

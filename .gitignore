@@ -18,3 +18,7 @@ data/embedded_chunks.json
 
 data/github_local_chunks.json
 data/github_local_embedded_chunks.json
+
+# Generated test coverage files
+.coverage
+coverage.xml

@@ -28,7 +28,8 @@ def train_and_save():
 
     X, y = load_data()
     
-    # Train-test split (80% train, 20% test)
+    # Train-test split (75% train, 25% test): test_size=0.25 -> 20 of the 80 emails are held out,
+    # matching the 20-sample confusion matrix in model_metrics.json
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.25, random_state=42, stratify=y
     )

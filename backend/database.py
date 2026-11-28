@@ -163,20 +163,26 @@ def get_email_by_id(email_id: int) -> Optional[Dict[str, Any]]:
         return d
     return None
 
-def update_email_status(email_id: int, status: str, reply: Optional[str] = None) -> bool:
-    """Update status and optionally the reply text for an email."""
+def update_email_status(email_id: int, status: Optional[str] = None, reply: Optional[str] = None) -> bool:
+    """Update the status and/or the reply of an email.
+
+    Only the fields that are given are changed. PATCH /emails/{id} may send just a new reply,
+    and that must not overwrite the existing status with NULL.
+    """
+    fields, params = [], []
+    if status is not None:
+        fields.append("status = ?")
+        params.append(status)
+    if reply is not None:
+        fields.append("reply = ?")
+        params.append(reply)
+    if not fields:
+        return get_email_by_id(email_id) is not None
+
     conn = get_connection()
     cursor = conn.cursor()
-    if reply is not None:
-        cursor.execute(
-            "UPDATE emails SET status = ?, reply = ? WHERE id = ?",
-            (status, reply, email_id)
-        )
-    else:
-        cursor.execute(
-            "UPDATE emails SET status = ? WHERE id = ?",
-            (status, email_id)
-        )
+    # the column names come from the fixed list above, never from user input
+    cursor.execute(f"UPDATE emails SET {', '.join(fields)} WHERE id = ?", (*params, email_id))
     success = cursor.rowcount > 0
     conn.commit()
     conn.close()

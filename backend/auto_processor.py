@@ -42,6 +42,11 @@ def load_env():
 
 load_env()
 
+# Gemini-backed endpoints (/categorize, /extract-actions, /reply) often need several seconds.
+# The old 2 s timeout made those calls fail silently, so emails were saved with the default
+# category/urgency and an empty or generic reply. Read after load_env() so .env can set it.
+API_TIMEOUT_SECONDS = float(os.environ.get("API_TIMEOUT_SECONDS", "30"))
+
 # Realistic simulation emails for mock mode
 SIMULATED_EMAILS = [
     {
@@ -207,7 +212,7 @@ def process_email_item(email_item: dict):
         pred_resp = requests.post(
             f"{API_URL}/predict",
             json={"text": body, "subject": subject, "sender": sender},
-            timeout=5
+            timeout=API_TIMEOUT_SECONDS
         )
         if pred_resp.status_code == 200:
             pdata = pred_resp.json()
@@ -259,7 +264,7 @@ def process_email_item(email_item: dict):
         cat_resp = requests.post(
             f"{API_URL}/categorize",
             json={"text": body, "subject": subject},
-            timeout=2
+            timeout=API_TIMEOUT_SECONDS
         )
         if cat_resp.status_code == 200:
             cdata = cat_resp.json()
@@ -277,7 +282,7 @@ def process_email_item(email_item: dict):
         act_resp = requests.post(
             f"{API_URL}/extract-actions",
             json={"text": body},
-            timeout=2
+            timeout=API_TIMEOUT_SECONDS
         )
         if act_resp.status_code == 200:
             action_items = act_resp.json().get("action_items", [])
@@ -295,12 +300,14 @@ def process_email_item(email_item: dict):
                 "subject": subject,
                 "tone": "Professional"
             },
-            timeout=2
+            timeout=API_TIMEOUT_SECONDS
         )
         if rep_resp.status_code == 200:
             reply_text = rep_resp.json().get("reply", "")
     except Exception as e:
         print(f"  [!] Reply API error: {e}")
+    if not reply_text:
+        # non-200 response, empty reply or error: same fallback in every case (was "" on non-200)
         reply_text = "Thank you for your email. I have received it and will follow up shortly."
 
     print("  [->] Smart Reply drafted.")
